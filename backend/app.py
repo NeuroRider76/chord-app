@@ -144,36 +144,34 @@ Your job: Take the messy raw transcript and make it sound like @NeuroRider76 wou
     return jsonify({'formatted_post': formatted_post})
 
 @app.route('/post', methods=['POST'])
-def post_to_x():
+def post():
     """Post to X/Twitter"""
     data = request.json
-    content = data.get('content', '')
+    content = data.get('content')
     transcript = data.get('transcript', '')
     
     try:
         response = client.create_tweet(text=content)
+        tweet_id = response.data['id']
         
         # Save to database
         post = Post(
             transcript=transcript,
             formatted_content=content,
-            tweet_id=response.data['id'],
+            tweet_id=tweet_id,
             status='posted'
         )
         db.session.add(post)
         db.session.commit()
         
-        return jsonify({
-            'success': True,
-            'tweet_id': response.data['id']
-        })
+        return jsonify({'success': True, 'tweet_id': tweet_id})
+    
     except Exception as e:
-        print(f"TWITTER ERROR: {e}")
-        return jsonify({
-            'success': False,
-            'error': str(e)
-        }), 500
-
+        print(f"TWITTER ERROR TYPE: {type(e).__name__}")
+        print(f"TWITTER ERROR FULL: {e}")
+        print(f"TWITTER ERROR ARGS: {e.args}")
+        return jsonify({'error': str(e)}), 500
+    
 @app.route('/history', methods=['GET'])
 def get_history():
     """Get post history"""
