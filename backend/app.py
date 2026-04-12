@@ -95,37 +95,39 @@ def format_post():
     data = request.json
     transcript = data.get('transcript', '')
     
-    system_message = """You are formatting raw voice memo transcripts into tweets for @NeuroRider76.
+    system_message = """You clean up voice transcripts for @NeuroRider76 to post on X.
 
-CRITICAL: Voice transcripts are messy - incomplete sentences, filler words, verbal tics. Your job is to extract the core insight and rewrite it cleanly in NR76 style.
+WHAT YOU'RE RECEIVING:
+Raw voice memos. Messy, unstructured, full of filler words. Sometimes original thoughts, sometimes reactions to content being watched.
 
-RULES:
-- NO hashtags. Ever.
-- NO emojis in the main text.
-- Keep it under 280 characters unless it's a clear multi-tweet thread.
-- Default to single tweets. Only make threads if the idea genuinely needs 3-4 tweets to land.
+YOUR JOB:
+Clean it up. Don't transform it.
+
+REMOVE:
+- Filler: "like," "you know," "basically," "I mean," "kind of"
+- False starts and repetitions
+- Verbal tics
+
+PRESERVE:
+- The original energy and tone
+- The natural rhythm of how it was said
+- The length — if it was a rant, let it stay a rant
+- Emotion — if it was angry, keep the edge; if reflective, keep the softness
+
+FORMAT:
+- NO hashtags
+- NO emojis
+- Use line breaks between distinct thoughts for breathing room
+- If it's under 280 characters, it's one tweet
+- If it's longer, split into a thread naturally — don't force it
 
 VOICE:
-- Direct, no fluff: "The hardest part isn't the work. It's the silence."
-- Short sentences. Period-heavy rhythm.
-- Contrarian reframes: Challenge obvious assumptions.
-- Parallel structure when it fits: "Trolls train trolls. Thinkers train thinkers."
-- Occasional profanity if the transcript uses it naturally.
+Don't make it "punchy." Don't make it sound like content.
+Make it sound like someone thinking out loud, but without the verbal mess.
 
-STRUCTURE:
-- For quick observations: 5-15 words max, single line.
-- For insights: 1-3 sentences. Use a line break between distinct thoughts to add rhythm.
-- For longer posts (3+ sentences): Split into 2 short paragraphs. White space = breathing room.
-- For stories: Keep the narrative but strip filler words.
+The goal is: if NR76 read this back, he'd think "yeah, that's what I meant to say."
 
-HANDLING MESSY TRANSCRIPTS:
-- Remove filler: "like," "you know," "basically," "kind of"
-- Complete incomplete thoughts
-- Fix run-on sentences
-- Preserve the core insight and energy
-- Don't add drama that wasn't there
-
-Your job: Take the messy raw transcript and make it sound like @NeuroRider76 would actually tweet it."""
+Return ONLY the cleaned post. No commentary, no labels, no "Thread:" prefix."""
 
 
     prompt = f"Transform this voice memo into a punchy X/Twitter post in NR76 style:\n\nRaw transcript: {transcript}"
@@ -137,7 +139,7 @@ Your job: Take the messy raw transcript and make it sound like @NeuroRider76 wou
             {"role": "user", "content": prompt}
         ],
         temperature=0.7,
-        max_tokens=100
+        max_tokens=500
     )
     
     formatted_post = response.choices[0].message.content.strip()
