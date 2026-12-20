@@ -7,6 +7,7 @@ from dotenv import load_dotenv
 import os
 import tempfile
 import tweepy
+from thread_split import split_thread, post_thread, ThreadPartialError, TWEET_LIMIT
 
 load_dotenv()
 
@@ -152,10 +153,24 @@ def post():
     content = data.get('content')
     transcript = data.get('transcript', '')
     
+    # X Premium accounts can post up to 25000 weighted chars in one post;
+    # set CHORD_TWEET_LIMIT=25000 there to skip threading.
+    limit = int(os.environ.get('CHORD_TWEET_LIMIT', TWEET_LIMIT))
+    tweets = split_thread(content or '', limit=limit)
+    if not tweets:
+        return jsonify({'error': 'Empty post'}), 400
+
     try:
-        response = client.create_tweet(text=content)
-        tweet_id = response.data['id']
-        
+        try:
+            tweet_ids = post_thread(client, tweets)
+        except ThreadPartialError as partial:
+            # Part of the thread is live: record it so it shows in history.
+            db.session.add(Post(transcript=transcript, formatted_content=content,
+                                tweet_id=partial.posted_ids[0], status='partial'))
+            db.session.commit()
+            return jsonify({'error': str(partial), 'tweet_ids': partial.posted_ids}), 502
+        tweet_id = tweet_ids[0]
+
         # Save to database
         post = Post(
             transcript=transcript,
@@ -166,7 +181,7 @@ def post():
         db.session.add(post)
         db.session.commit()
         
-        return jsonify({'success': True, 'tweet_id': tweet_id})
+        return jsonify({'success': True, 'tweet_id': tweet_id, 'tweet_ids': tweet_ids})
     
     except Exception as e:
         print(f"TWITTER ERROR TYPE: {type(e).__name__}")
