@@ -8,6 +8,8 @@ import os
 import tempfile
 import tweepy
 
+from stt import transcribe_file
+
 load_dotenv()
 
 app = Flask(__name__)
@@ -45,7 +47,7 @@ client = tweepy.Client(
 
 @app.route('/transcribe', methods=['POST'])
 def transcribe():
-    """Transcribe audio using OpenAI Whisper"""
+    """Transcribe audio with OpenAI speech-to-text (stt.py)"""
     if 'audio' not in request.files:
         return jsonify({'error': 'No audio file'}), 400
     
@@ -77,14 +79,10 @@ def transcribe():
         tmp_path = tmp.name
     
     try:
-        # Transcribe with Whisper
-        with open(tmp_path, 'rb') as audio:
-            transcript = openai.audio.transcriptions.create(
-                model="whisper-1",
-                file=audio
-            )
-        
-        return jsonify({'transcript': transcript.text})
+        # Transcribe (model from CHORD_STT_MODEL, default gpt-transcribe; see stt.py)
+        text = transcribe_file(tmp_path, openai)
+
+        return jsonify({'transcript': text})
     
     finally:
         os.unlink(tmp_path)
