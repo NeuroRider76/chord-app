@@ -58,14 +58,14 @@ npm build    # Production build
 ### Request Flow
 
 1. **Voice Recording** → Frontend captures audio (MediaRecorder API)
-2. **Transcription** → `POST /transcribe` converts audio to text via OpenAI Whisper
+2. **Transcription** → `POST /transcribe` converts audio to text via OpenAI speech-to-text (`backend/stt.py`: `CHORD_STT_MODEL`, default `gpt-transcribe`; whisper-1 shuts down 2027-02-26). Tests: `cd backend && python -m pytest tests`
 3. **Formatting** → `POST /format` transforms transcript into NR76 Twitter style via GPT-4
 4. **Posting** → `POST /post` publishes to X/Twitter via Tweepy
 
 ### Backend (`backend/app.py`)
 
 Single-file Flask application with four endpoints:
-- `POST /transcribe` - Audio file → Whisper transcription
+- `POST /transcribe` - Audio file → transcription (`stt.transcribe_file`)
 - `POST /format` - Transcript → GPT-4 formatted tweet (NR76 style)
 - `POST /post` - Content → X/Twitter post
 - `GET /health` - Health check
